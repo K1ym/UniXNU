@@ -1,0 +1,32 @@
+name: Build UniXNU Linux Toolchain (Ubuntu 24.04)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout UniXNU
+        uses: actions/checkout@v4
+
+      - name: Build /opt/unixnu-linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd
+          sudo python3 scripts/linux/setup-toolchain.py -j "$(nproc)"
+          python3 scripts/linux/setup-toolchain.py --check
+
+      - name: Pack toolchain
+        run: |
+          tar -C /opt -I 'zstd -T0 -9' -cf unixnu-linux-ubuntu2404.tar.zst unixnu-linux
+          ls -lh unixnu-linux-ubuntu2404.tar.zst
+          sha256sum unixnu-linux-ubuntu2404.tar.zst
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unixnu-linux-ubuntu2404
+          path: unixnu-linux-ubuntu2404.tar.zst
+          retention-days: 30
